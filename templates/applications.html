@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}Applications{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Applications</h1>
+  <a class="button" href="{{ url_for('new_application') }}">+ Add application</a>
+</div>
+
+<div class="table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>Date applied</th><th>Company</th><th>Position</th><th>Status</th>
+        <th class="num">Salary</th><th>Tags</th><th></th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for application in applications %}
+        <tr>
+          <td>{{ application.date_applied }}</td>
+          <td>{{ application.company }}</td>
+          <td>{{ application.position_title }}</td>
+          <td><span class="status status-{{ application.status|lower|replace(' ', '-') }}">{{ application.status }}</span></td>
+          <td class="num">{{ application.salary|money }}</td>
+          <td class="muted">{{ application.tags or "" }}</td>
+          <td>
+            <div class="actions">
+              <a href="{{ url_for('edit_application', application_id=application.application_id) }}">Edit</a>
+              <form method="post" action="{{ url_for('delete_application', application_id=application.application_id) }}"
+                    onsubmit="return confirm('Delete this application?');">
+                <button type="submit" class="link danger">Delete</button>
+              </form>
+            </div>
+          </td>
+        </tr>
+      {% else %}
+        <tr><td colspan="7" class="empty">No applications yet.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}{{ heading }}{% endblock %}
+{% block content %}
+<h1>{{ heading }}</h1>
+
+<form method="post" class="card form">
+  {# The company, status, and tag choices come from get_companies(), get_statuses(), get_tags() in app.py #}
+  <label>Company
+    <select name="company_id" required>
+      <option value="">Choose a company…</option>
+      {% for company in companies %}
+        <option value="{{ company.company_id }}" {{ 'selected' if company.company_id == values.company_id }}>{{ company.name }}</option>
+      {% endfor %}
+    </select>
+  </label>
+
+  <label>Position title
+    <input name="position_title" value="{{ values.position_title }}" maxlength="120" required>
+  </label>
+
+  <label>Status
+    <select name="status_id" required>
+      <option value="">Choose a status…</option>
+      {% for status in statuses %}
+        <option value="{{ status.status_id }}" {{ 'selected' if status.status_id == values.status_id }}>{{ status.name }}</option>
+      {% endfor %}
+    </select>
+  </label>
+
+  <div class="row">
+    <label>Date applied
+      <input type="date" name="date_applied" value="{{ values.date_applied }}" required>
+    </label>
+    <label>Salary (USD per year, optional)
+      <input type="number" name="salary" min="0" step="1" value="{{ values.salary if values.salary is not none }}">
+    </label>
+  </div>
+
+  <fieldset>
+    <legend>Tags</legend>
+    {% for tag in tags %}
+      <label class="check">
+        <input type="checkbox" name="tag_ids" value="{{ tag.tag_id }}" {{ 'checked' if tag.tag_id in values.tag_ids }}>
+        {{ tag.name }}
+      </label>
+    {% endfor %}
+  </fieldset>
+
+  <label>Notes
+    <textarea name="notes" rows="3">{{ values.notes or '' }}</textarea>
+  </label>
+
+  <div class="form-actions">
+    <button type="submit" class="button">Save</button>
+    <a href="{{ url_for('list_applications') }}">Cancel</a>
+  </div>
+</form>
+{% endblock %}

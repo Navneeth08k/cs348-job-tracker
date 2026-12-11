@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+{% block title %}Report{% endblock %}
+{% block content %}
+<h1>Application report</h1>
+
+<form method="get" class="card filters">
+  {# Dropdown choices come from get_companies(), get_statuses(), get_tags() in app.py #}
+  <label>Company
+    <select name="company_id">
+      <option value="">All companies</option>
+      {% for company in companies %}
+        <option value="{{ company.company_id }}" {{ 'selected' if company.company_id == filters.company_id }}>{{ company.name }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <label>Status
+    <select name="status_id">
+      <option value="">All statuses</option>
+      {% for status in statuses %}
+        <option value="{{ status.status_id }}" {{ 'selected' if status.status_id == filters.status_id }}>{{ status.name }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <label>Tag
+    <select name="tag_id">
+      <option value="">Any tag</option>
+      {% for tag in tags %}
+        <option value="{{ tag.tag_id }}" {{ 'selected' if tag.tag_id == filters.tag_id }}>{{ tag.name }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <label>Applied from
+    <input type="date" name="date_from" value="{{ filters.date_from or '' }}">
+  </label>
+  <label>Applied to
+    <input type="date" name="date_to" value="{{ filters.date_to or '' }}">
+  </label>
+  <label>Min salary
+    <input type="number" name="min_salary" min="0" step="1000" value="{{ filters.min_salary if filters.min_salary is not none }}">
+  </label>
+  <label>Max salary
+    <input type="number" name="max_salary" min="0" step="1000" value="{{ filters.max_salary if filters.max_salary is not none }}">
+  </label>
+  <div class="form-actions">
+    <button type="submit" class="button">Run report</button>
+    <a href="{{ url_for('report') }}">Clear filters</a>
+  </div>
+</form>
+
+<section class="stats">
+  <div class="stat"><span class="label">Applications</span><span class="value">{{ summary.total }}</span></div>
+  <div class="stat"><span class="label">Companies</span><span class="value">{{ summary.companies }}</span></div>
+  <div class="stat">
+    <span class="label">Response rate</span>
+    <span class="value">{{ '%.1f%%'|format(summary.response_rate) if summary.response_rate is not none else '—' }}</span>
+  </div>
+  <div class="stat"><span class="label">Average salary</span><span class="value">{{ summary.avg_salary|money }}</span></div>
+  <div class="stat">
+    <span class="label">Salary range</span>
+    <span class="value small">
+      {% if summary.min_salary is none %}—{% else %}{{ summary.min_salary|money }} – {{ summary.max_salary|money }}{% endif %}
+    </span>
+  </div>
+</section>
+
+<h2>By status</h2>
+<div class="table-wrap">
+  <table class="by-status">
+    <thead><tr><th>Status</th><th class="num">Applications</th><th class="num">Share</th><th></th></tr></thead>
+    <tbody>
+      {% for row in by_status %}
+        {% set share = 100 * row.count / summary.total %}
+        <tr>
+          <td><span class="status status-{{ row.status|lower|replace(' ', '-') }}">{{ row.status }}</span></td>
+          <td class="num">{{ row.count }}</td>
+          <td class="num">{{ '%.0f%%'|format(share) }}</td>
+          <td class="bar-cell"><div class="bar" style="width: {{ share }}%"></div></td>
+        </tr>
+      {% else %}
+        <tr><td colspan="4" class="empty">No applications match these filters.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<h2>Matching applications</h2>
+<div class="table-wrap">
+  <table>
+    <thead>
+      <tr><th>Date applied</th><th>Company</th><th>Position</th><th>Status</th><th class="num">Salary</th><th>Tags</th></tr>
+    </thead>
+    <tbody>
+      {% for application in applications %}
+        <tr>
+          <td>{{ application.date_applied }}</td>
+          <td>{{ application.company }}</td>
+          <td>{{ application.position_title }}</td>
+          <td><span class="status status-{{ application.status|lower|replace(' ', '-') }}">{{ application.status }}</span></td>
+          <td class="num">{{ application.salary|money }}</td>
+          <td class="muted">{{ application.tags or "" }}</td>
+        </tr>
+      {% else %}
+        <tr><td colspan="6" class="empty">No applications match these filters.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<details class="sql">
+  <summary>SQL filter used for this report</summary>
+  <pre>{{ where_sql or "(no filters: all applications)" }}</pre>
+  <p>Bound parameters: <code>{{ params }}</code></p>
+</details>
+{% endblock %}
